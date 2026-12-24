@@ -1,13 +1,11 @@
-
 #include "CMStepper.h"
 
 CMStepper::CMStepper(
-    uint8_t pinSTEP,
-    uint8_t pinDIR,
-    uint8_t pinENA
+    uint8_t pinCW,
+    uint8_t pinCLK,
+    bool reverse
 )
-: motor(AccelStepper::DRIVER, pinSTEP, pinDIR),
-pinENA(pinENA) {
+: motor(AccelStepper::DRIVER, pinCLK, pinCW), reverse(reverse) {
 }
 
 void CMStepper::begin() {
@@ -15,27 +13,9 @@ void CMStepper::begin() {
     motor.setAcceleration(acceleration);
     motor.setMinPulseWidth(5);
 
-    if (pinENA != NO_ENABLE_PIN) {
-        pinMode(pinENA, OUTPUT);
-
-        // AccelStepper normally enables a driver with LOW.
-        // Inversion is configurable for different TB6600 boards.
-        motor.setEnablePin(pinENA);
-        motor.setPinsInverted(false, false, enableActiveLow);
-    }
-
-    motor.disableOutputs();
     state = false;
     mode = MODE_STOP;
     stepsCount = 0;
-}
-
-void CMStepper::updateHardware() {
-    if (state) {
-        motor.enableOutputs();
-    } else {
-        motor.disableOutputs();
-    }
 }
 
 void CMStepper::enable() {
@@ -56,27 +36,14 @@ bool CMStepper::getState() const {
 
 void CMStepper::setState(bool newState) {
     state = newState;
-    updateHardware();
 
     if (!state) {
         stopStepper();
     }
 }
 
-void CMStepper::setEnableActiveLow(bool activeLow) {
-    enableActiveLow = activeLow;
-
-    // Reapply inversion configuration.
-    motor.setPinsInverted(false, false, enableActiveLow);
-    updateHardware();
-}
-
 void CMStepper::setDirectionInverted(bool inverted) {
-    motor.setPinsInverted(
-        inverted,
-        false,
-        enableActiveLow
-    );
+    motor.setPinsInverted(inverted, false, false);
 }
 
 void CMStepper::updateSpeed() {
@@ -138,11 +105,12 @@ void CMStepper::stepFor(int count) {
     stepsCount = count;
     mode = MODE_FOR;
 
-    motor.moveTo(targetPosition);
+    motor.moveTo(reverse ? -targetPosition : targetPosition);
 }
 
 void CMStepper::stepUntil(bool isBackwardDirection) {
     mode = MODE_UNTIL;
+    if (reverse) isBackwardDirection = !isBackwardDirection;
     stepsCount = isBackwardDirection ? 0 : 1;
 
     motor.setSpeed(isBackwardDirection ? -maxSpeed : maxSpeed);
@@ -173,6 +141,7 @@ int CMStepper::getStepsCountAbsolute() const {
 
 void CMStepper::stopStepper() {
     motor.stop();
+    motor.moveTo(motor.currentPosition());
     mode = MODE_STOP;
     stepsCount = 0;
 }
