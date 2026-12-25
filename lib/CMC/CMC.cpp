@@ -3,6 +3,15 @@
 //
 #include "CMC.h"
 
+namespace {
+    bool isRightWheel(const JsonDocument &doc) {
+        if (doc["rightWheel"].is<bool>()) {
+            return doc["rightWheel"].as<bool>();
+        }
+        return doc["isRightMotor"].as<bool>();
+    }
+}
+
 void CMC::initSerials() {
     Serial.begin(115200);
     network.begin(9600);
@@ -76,7 +85,7 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
             }
             case
             STOP: {
-                if (doc["rightWheel"].as<bool>()) {
+                if (isRightWheel(doc)) {
                     rightWheel.stopStepper();
                 } else {
                     leftWheel.stopStepper();
@@ -84,7 +93,7 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
                 break;
             }
             case FOR: {
-                if (doc["rightWheel"].as<bool>()) {
+                if (isRightWheel(doc)) {
                     rightWheel.stepFor(doc["stepsCount"].as<int>());
                 } else {
                     leftWheel.stepFor(doc["stepsCount"].as<int>());
@@ -92,7 +101,7 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
                 break;
             }
             case UNTIL: {
-                if (doc["rightWheel"].as<bool>()) {
+                if (isRightWheel(doc)) {
                     rightWheel.stepUntil(doc["backward"].as<bool>());
                 } else {
                     leftWheel.stepUntil(doc["backward"].as<bool>());
@@ -100,7 +109,7 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
                 break;
             }
             case STATE: {
-                if (doc["rightWheel"].as<bool>()) {
+                if (isRightWheel(doc)) {
                     rightWheel.setState(doc["state"].as<bool>());
                 } else {
                     leftWheel.setState(doc["state"].as<bool>());
@@ -108,7 +117,7 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
                 break;
             }
             case ENABLE: {
-                if (doc["rightWheel"].as<bool>()) {
+                if (isRightWheel(doc)) {
                     rightWheel.enable();
                 } else {
                     leftWheel.enable();
@@ -116,7 +125,7 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
                 break;
             }
             case DISABLE: {
-                if (doc["rightWheel"].as<bool>()) {
+                if (isRightWheel(doc)) {
                     rightWheel.disable();
                 } else {
                     leftWheel.disable();

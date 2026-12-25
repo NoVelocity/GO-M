@@ -101,11 +101,12 @@ void CMStepper::stepFor(int count) {
         return;
     }
 
-    targetPosition = motor.currentPosition() + (long)count;
+    const long delta = reverse ? -(long)count : (long)count;
+    targetPosition = motor.currentPosition() + delta;
     stepsCount = count;
     mode = MODE_FOR;
 
-    motor.moveTo(reverse ? -targetPosition : targetPosition);
+    motor.moveTo(targetPosition);
 }
 
 void CMStepper::stepUntil(bool isBackwardDirection) {
@@ -123,6 +124,7 @@ CMStepperMode CMStepper::getStepperMode() const {
 int CMStepper::getStepsCount() const {
     if (mode == MODE_FOR) {
         long remaining = motor.distanceToGo();
+        if (reverse) remaining = -remaining;
 
         if (remaining > 2147483647L) return 2147483647;
         if (remaining < -2147483647L) return -2147483647;
@@ -140,8 +142,9 @@ int CMStepper::getStepsCountAbsolute() const {
 }
 
 void CMStepper::stopStepper() {
-    motor.stop();
-    motor.moveTo(motor.currentPosition());
+    const long current = motor.currentPosition();
+    motor.setCurrentPosition(current);
+    targetPosition = current;
     mode = MODE_STOP;
     stepsCount = 0;
 }
