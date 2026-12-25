@@ -4,11 +4,18 @@
 #include "CMC.h"
 
 namespace {
-    bool isRightWheel(const JsonDocument &doc) {
-        if (doc["rightWheel"].is<bool>()) {
-            return doc["rightWheel"].as<bool>();
-        }
-        return doc["isRightMotor"].as<bool>();
+    enum MotorTarget : uint8_t {
+        MOTOR_RIGHT = 0,
+        MOTOR_LEFT = 1,
+        MOTOR_BOTH = 2
+    };
+
+    bool selectsRightMotor(int motor) {
+        return motor == MOTOR_RIGHT || motor == MOTOR_BOTH;
+    }
+
+    bool selectsLeftMotor(int motor) {
+        return motor == MOTOR_LEFT || motor == MOTOR_BOTH;
     }
 }
 
@@ -85,51 +92,42 @@ void CMC::parseMain(const String &string, HardwareSerial &serialToSend) {
             }
             case
             STOP: {
-                if (isRightWheel(doc)) {
-                    rightWheel.stopStepper();
-                } else {
-                    leftWheel.stopStepper();
-                }
+                const int motor = doc["motor"].as<int>();
+                if (selectsRightMotor(motor)) rightWheel.stopStepper();
+                if (selectsLeftMotor(motor)) leftWheel.stopStepper();
                 break;
             }
             case FOR: {
-                if (isRightWheel(doc)) {
-                    rightWheel.stepFor(doc["stepsCount"].as<int>());
-                } else {
-                    leftWheel.stepFor(doc["stepsCount"].as<int>());
-                }
+                const int motor = doc["motor"].as<int>();
+                const int steps = doc["stepsCount"].as<int>();
+                if (selectsRightMotor(motor)) rightWheel.stepFor(steps);
+                if (selectsLeftMotor(motor)) leftWheel.stepFor(steps);
                 break;
             }
             case UNTIL: {
-                if (isRightWheel(doc)) {
-                    rightWheel.stepUntil(doc["backward"].as<bool>());
-                } else {
-                    leftWheel.stepUntil(doc["backward"].as<bool>());
-                }
+                const int motor = doc["motor"].as<int>();
+                const bool backward = doc["backward"].as<bool>();
+                if (selectsRightMotor(motor)) rightWheel.stepUntil(backward);
+                if (selectsLeftMotor(motor)) leftWheel.stepUntil(backward);
                 break;
             }
             case STATE: {
-                if (isRightWheel(doc)) {
-                    rightWheel.setState(doc["state"].as<bool>());
-                } else {
-                    leftWheel.setState(doc["state"].as<bool>());
-                }
+                const int motor = doc["motor"].as<int>();
+                const bool state = doc["state"].as<bool>();
+                if (selectsRightMotor(motor)) rightWheel.setState(state);
+                if (selectsLeftMotor(motor)) leftWheel.setState(state);
                 break;
             }
             case ENABLE: {
-                if (isRightWheel(doc)) {
-                    rightWheel.enable();
-                } else {
-                    leftWheel.enable();
-                }
+                const int motor = doc["motor"].as<int>();
+                if (selectsRightMotor(motor)) rightWheel.enable();
+                if (selectsLeftMotor(motor)) leftWheel.enable();
                 break;
             }
             case DISABLE: {
-                if (isRightWheel(doc)) {
-                    rightWheel.disable();
-                } else {
-                    leftWheel.disable();
-                }
+                const int motor = doc["motor"].as<int>();
+                if (selectsRightMotor(motor)) rightWheel.disable();
+                if (selectsLeftMotor(motor)) leftWheel.disable();
                 break;
             }
             default: {
