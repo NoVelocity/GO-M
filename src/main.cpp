@@ -17,9 +17,9 @@ bool isInit = false;
 void setup() {
   cmc = new CMC(
       Serial1, Serial2,
-      CMStepper(STEPPER_1_CW, STEPPER_1_CLK, true
+      CMStepper(STEPPER_1_CW, STEPPER_1_CLK, false
       ),
-      CMStepper(STEPPER_2_CW, STEPPER_2_CLK, false
+      CMStepper(STEPPER_2_CW, STEPPER_2_CLK, true
       )
   );
 }

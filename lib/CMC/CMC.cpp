@@ -19,6 +19,10 @@ void CMC::initSerials() {
 }
 
 void CMC::setup() {
+    debuggerLine.reserve(MAX_LINE_LENGTH);
+    networkLine.reserve(MAX_LINE_LENGTH);
+    moduleLine.reserve(MAX_LINE_LENGTH);
+
     rightWheel.begin();
     leftWheel.begin();
 
@@ -136,10 +140,8 @@ void CMC::parseDebugger(const String &string) {
     dbgDoc["task"] = DEBUG;
     dbgDoc["from"] = "DEBUGGER";
     dbgDoc["payload"] = doc;
-    delay(50);
     serializeJson(dbgDoc, Serial);
     Serial.println();
-    delay(50);
 
     if (doc["task"]) {
         const int task = doc["task"].as<int>();
@@ -187,10 +189,8 @@ void CMC::parseNetwork(const String &string) {
     dbgDoc["task"] = DEBUG;
     dbgDoc["from"] = "NETWORK";
     dbgDoc["payload"] = doc;
-    delay(50);
     serializeJson(dbgDoc, Serial);
     Serial.println();
-    delay(50);
 
     if (doc["task"]) {
         const int task = doc["task"].as<int>();
@@ -235,10 +235,8 @@ void CMC::parseModule(const String &string) {
     dbgDoc["task"] = DEBUG;
     dbgDoc["from"] = "MODULE";
     dbgDoc["payload"] = doc;
-    delay(50);
     serializeJson(dbgDoc, Serial);
     Serial.println();
-    delay(50);
 
     if (doc["task"]) {
         const int task = doc["task"].as<int>();
@@ -256,16 +254,25 @@ void CMC::parseModule(const String &string) {
 }
 
 
+void CMC::listenSerial(HardwareSerial &serial, String &line, void (CMC::*parser)(const String &)) {
+    while (serial.available() > 0) {
+        const char c = static_cast<char>(serial.read());
+        if (c == '\n') {
+            line.trim();
+            if (line.length() > 0) {
+                (this->*parser)(line);
+            }
+            line = "";
+        } else if (c != '\r' && line.length() < MAX_LINE_LENGTH) {
+            line += c;
+        }
+    }
+}
+
 void CMC::listenSerials() {
-    if (Serial.available() > 0) {
-        parseDebugger(Serial.readString());
-    }
-    if (network.available() > 0) {
-        parseNetwork(network.readString());
-    }
-    if (module.available() > 0) {
-        parseModule(module.readString());
-    }
+    listenSerial(Serial, debuggerLine, &CMC::parseDebugger);
+    listenSerial(network, networkLine, &CMC::parseNetwork);
+    listenSerial(module, moduleLine, &CMC::parseModule);
 }
 
 void CMC::loop() {

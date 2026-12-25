@@ -22,6 +22,11 @@ class CMC {
     NetworkCard networkCard;
     Memory memory;
 
+    static constexpr size_t MAX_LINE_LENGTH = 384;
+    String debuggerLine, networkLine, moduleLine;
+
+    void listenSerial(HardwareSerial &serial, String &line, void (CMC::*parser)(const String &));
+
     bool
             debuggerConnected,
             networkSerialConnected,
